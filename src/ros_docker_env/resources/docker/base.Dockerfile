@@ -109,6 +109,8 @@ COPY --from=docker entrypoint.py /usr/local/bin/entrypoint.py
 RUN printf '\n[ -f "$HOME/.bash_prompt" ] && . "$HOME/.bash_prompt"\n' \
         >> "${HOME}/.bashrc" \
     && printf '\nsource /opt/ros/%s/setup.bash\n' "${ROS_DISTRO}" \
+        >> "${HOME}/.bashrc" \
+    && printf '[ -f "$HOME/ros2_ws/install/setup.bash" ] && . "$HOME/ros2_ws/install/setup.bash"\n' \
         >> "${HOME}/.bashrc"
 
 ENTRYPOINT ["python3", "/usr/local/bin/entrypoint.py"]

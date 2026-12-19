@@ -43,6 +43,12 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument(
       "--nvidia", action="store_true", help="Use nvidia images")
     run_parser.add_argument(
+      "--workspace", "-w", metavar="PATH",
+      help="Host folder to mount as the ROS workspace (~/ros2_ws)")
+    run_parser.add_argument(
+      "--keep", action="store_true",
+      help="Keep the container after it exits (default: remove it)")
+    run_parser.add_argument(
       "--docker-arg", dest="extra_args", action="append",
       default=[], help="Extra argument passed to docker run",
     )

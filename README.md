@@ -49,6 +49,10 @@ Run a container from the generated image:
 ```bash
 uv run rosdocker run [image_name]
 ```
+Mount a host folder as the ROS workspace (`~/ros2_ws` in the container). Containers are removed on exit unless you pass `--keep`:
+```bash
+uv run rosdocker run --workspace ~/my_ws [image_name]
+```
 For help:
 ```bash
 uv run rosdocker -h

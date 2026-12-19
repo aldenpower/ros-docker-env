@@ -5,6 +5,7 @@ import pytest
 
 from ros_docker_env import CONFIG_MAP, handle_build, handle_run, handle_run_nvidia
 from ros_docker_env.cli import build_parser, main
+from ros_docker_env.settings import CONTAINER_WORKSPACE
 
 
 @pytest.mark.parametrize("gazebo", [False, True])
@@ -52,6 +53,8 @@ def test_run_distribution(distro, config, gazebo, nvidia, capsys):
         image_name=image_name,
         extra_args=[],
         container_command=[],
+        keep=False,
+        workspace=None,
     )
 
     with patch("ros_docker_env.runner.subprocess.run"):
@@ -144,3 +147,40 @@ def test_run_requests_tty_only_when_available(tty):
     cmd = run.call_args.args[0]
     assert "--interactive" in cmd
     assert ("--tty" in cmd) is tty
+
+
+def _run_cmd(argv):
+    with patch("ros_docker_env.runner.subprocess.run") as run:
+        main(["run", *argv])
+    return run.call_args.args[0]
+
+
+def test_run_removes_container_by_default():
+    assert "--rm" in _run_cmd(["img:tag"])
+
+
+def test_run_keep_skips_rm():
+    assert "--rm" not in _run_cmd(["--keep", "img:tag"])
+
+
+def test_run_mounts_workspace(tmp_path):
+    cmd = _run_cmd(["--workspace", str(tmp_path), "img:tag"])
+    image_at = cmd.index("img:tag")
+    assert f"{tmp_path}:{CONTAINER_WORKSPACE}" in cmd[:image_at]
+
+
+def test_run_workspace_relative_path_is_made_absolute(tmp_path, monkeypatch):
+    (tmp_path / "ws").mkdir()
+    monkeypatch.chdir(tmp_path)
+    cmd = _run_cmd(["-w", "ws", "img:tag"])
+    assert f"{tmp_path / 'ws'}:{CONTAINER_WORKSPACE}" in cmd
+
+
+def test_run_missing_workspace_exits(tmp_path, capsys):
+    with (
+        patch("ros_docker_env.runner.subprocess.run") as run,
+        pytest.raises(SystemExit),
+    ):
+        main(["run", "-w", str(tmp_path / "nope"), "img:tag"])
+    run.assert_not_called()
+    assert "Workspace folder not found" in capsys.readouterr().err
