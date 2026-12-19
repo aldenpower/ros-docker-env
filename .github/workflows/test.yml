@@ -19,3 +19,16 @@ jobs:
 
       - name: Run tests
         run: uv run pytest tests
+
+  hadolint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Lint Dockerfile
+        run: >-
+          docker run --rm -i
+          -v "$PWD/.hadolint.yaml:/.config/hadolint.yaml:ro"
+          hadolint/hadolint:v2.17.0
+          < src/ros_docker_env/resources/docker/base.Dockerfile
