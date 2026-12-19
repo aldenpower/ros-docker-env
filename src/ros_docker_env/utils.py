@@ -1,8 +1,6 @@
-from sys import stderr
+import sys
 
 
 def eprint(*args, **kwargs):
-    """
-    TODO
-    """
-    print(*args, file=stderr, **kwargs)
+    """Print to standard error, resolved at call time so redirects apply."""
+    print(*args, file=sys.stderr, **kwargs)

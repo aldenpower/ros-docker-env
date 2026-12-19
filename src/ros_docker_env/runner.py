@@ -1,18 +1,22 @@
 """Docker container runner."""
 
 import os
+import shlex
 import subprocess
 import sys
 
+from .settings import CONTAINER_WORKSPACE
 from .utils import eprint
 
 
 def get_base_run_args():
     """Return common arguments for Docker runs."""
-    return [
-        "docker",
-        "run",
-        "-it",
+    args = ["docker", "run", "--interactive"]
+    # Only ask for a TTY when there is one; otherwise docker fails with
+    # "the input device is not a TTY" (CI, scripts, piped input).
+    if sys.stdin.isatty() and sys.stdout.isatty():
+        args.append("--tty")
+    return args + [
         "--net=host",
         "--ipc=host",
         "--env",
@@ -46,6 +50,13 @@ def build_run_command(args, nvidia=False):
             "/dev/dri",
         ])
 
+    if not args.keep:
+        run_cmd.append("--rm")
+
+    if args.workspace:
+        workspace = os.path.abspath(args.workspace)
+        run_cmd.extend(["--volume", f"{workspace}:{CONTAINER_WORKSPACE}"])
+
     run_cmd.extend(args.extra_args)
 
     run_cmd.append(args.image_name)
@@ -57,10 +68,14 @@ def build_run_command(args, nvidia=False):
 
 def run_container(args, nvidia=False):
     """Run the Docker container."""
+    if args.workspace and not os.path.isdir(args.workspace):
+        eprint(f"Workspace folder not found: {args.workspace}")
+        sys.exit(1)
+
     run_cmd = build_run_command(args, nvidia=nvidia)
 
     mode = "NVIDIA" if nvidia else "Standard"
-    print(f"Running ({mode}): {' '.join(run_cmd)}")
+    print(f"Running ({mode}): {shlex.join(run_cmd)}")
 
     try:
         subprocess.run(run_cmd, check=True)

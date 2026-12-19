@@ -2,6 +2,7 @@
 
 import logging
 import os
+import shlex
 import subprocess
 import sys
 
@@ -14,7 +15,8 @@ logger = logging.getLogger(__name__)
 
 
 def source_ros_environment():
-    """Source the ROS setup file and import its environment."""
+    """Source the ROS setup file, plus the workspace overlay if it was
+    built, and import the resulting environment."""
     ros_distro = os.getenv("ROS_DISTRO")
 
     if not ros_distro:
@@ -27,11 +29,14 @@ def source_ros_environment():
         logger.error("ROS setup file not found: %s", setup_file)
         sys.exit(1)
 
-    command = [
-        "bash",
-        "-c",
-        f"source {setup_file} && env",
-    ]
+    script = f"source {shlex.quote(setup_file)}"
+
+    overlay = os.path.expanduser("~/ros2_ws/install/setup.bash")
+    if os.path.isfile(overlay):
+        logger.info("Sourcing workspace overlay: %s", overlay)
+        script += f" && source {shlex.quote(overlay)}"
+
+    command = ["bash", "-c", f"{script} && env"]
 
     result = subprocess.run(
         command,
