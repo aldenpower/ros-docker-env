@@ -1,0 +1,7 @@
+# hadolint config for src/ros_docker_env/resources/docker/base.Dockerfile
+ignored:
+  - DL3008  # version pinning: dev images track the latest distro packages
+  - DL3015  # --no-install-recommends: ROS desktop relies on recommends
+  - DL3022  # COPY --from names build contexts passed by rosdocker build
+  - DL3064  # false positive on ENV USERNAME
+  - SC2016  # single quotes are intended: $HOME expands in .bashrc

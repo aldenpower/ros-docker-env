@@ -37,6 +37,10 @@ Generate a build command including Gazebo:
 ```bash
 uv run rosdocker build jazzy --gazebo
 ```
+Build the smaller `ros-base` variant instead of `desktop` (no GUI tools such as rviz):
+```bash
+uv run rosdocker build humble --variant ros-base
+```
 Pass extra arguments to `docker build`:
 ```bash
 uv run rosdocker build jazzy --gazebo --docker-arg=--no-cache

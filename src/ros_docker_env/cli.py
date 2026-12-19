@@ -29,6 +29,9 @@ def build_parser() -> argparse.ArgumentParser:
     build_cmd_parser.add_argument(
       "--gazebo", action="store_true", help="Install gazebo to image")
     build_cmd_parser.add_argument(
+      "--variant", choices=["desktop", "ros-base"], default="desktop",
+      help="ROS metapackage to install (default: desktop)")
+    build_cmd_parser.add_argument(
       "--docker-arg", dest="extra_args", action="append",
       default=[], help="Extra argument passed to docker build",
     )

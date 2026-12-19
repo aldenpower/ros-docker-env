@@ -1,3 +1,4 @@
+import shlex
 from argparse import Namespace
 from unittest.mock import patch
 
@@ -17,6 +18,7 @@ def test_build_distribution(distro, config, gazebo, capsys):
     args = Namespace(
         rosdistro=distro,
         gazebo=gazebo,
+        variant="desktop",
         extra_args=[],
     )
 
@@ -184,3 +186,27 @@ def test_run_missing_workspace_exits(tmp_path, capsys):
         main(["run", "-w", str(tmp_path / "nope"), "img:tag"])
     run.assert_not_called()
     assert "Workspace folder not found" in capsys.readouterr().err
+
+
+def test_cli_build_ros_base_variant(capsys):
+    main(["build", "humble", "--variant", "ros-base"])
+    output = capsys.readouterr().out
+
+    assert "--build-arg ROS_VARIANT=ros-base" in output
+    assert "--tag ubuntu/ros_humble_base:jammy" in output
+
+
+def test_cli_build_does_not_force_tty_progress(capsys):
+    main(["build", "humble"])
+    assert "--progress" not in capsys.readouterr().out
+
+
+def test_cli_build_output_is_valid_shell(capsys):
+    """Each line holds one option; extra args with spaces stay quoted."""
+    main(["build", "humble", "--docker-arg=--label=note=a --b"])
+    output = capsys.readouterr().out.strip()
+
+    tokens = shlex.split(output)
+    assert tokens[:2] == ["docker", "build"]
+    assert "--label=note=a --b" in tokens
+    assert all(line.endswith(" \\") for line in output.splitlines()[:-1])

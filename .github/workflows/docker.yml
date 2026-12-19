@@ -1,0 +1,56 @@
+name: Docker image smoke build
+
+# Full image builds are slow, so they run only when the image inputs
+# change, weekly (to catch upstream package breakage), or on demand.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1"
+  push:
+    branches: [main]
+    paths: &image_paths
+      - "src/ros_docker_env/resources/**"
+      - "src/ros_docker_env/builder.py"
+      - ".github/workflows/docker.yml"
+  pull_request:
+    paths: *image_paths
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: humble
+            image: ubuntu/ros_humble_base:jammy
+          - distro: jazzy
+            image: ubuntu/ros_jazzy_base:noble
+          - distro: kilted
+            image: ubuntu/ros_kilted_base:noble
+          - distro: jazzy
+            gazebo: --gazebo
+            image: ubuntu/ros_jazzy_base_gazebo:noble
+
+    name: ${{ matrix.distro }} ${{ matrix.gazebo }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+
+      - name: Install the project
+        run: uv sync --locked
+
+      - name: Build image
+        run: >-
+          uv run rosdocker build ${{ matrix.distro }}
+          --variant ros-base ${{ matrix.gazebo }} | sh
+
+      - name: ROS is sourced in the container
+        run: uv run rosdocker run ${{ matrix.image }} ros2 pkg prefix rclcpp
+
+      - name: Gazebo is installed
+        if: matrix.gazebo
+        run: uv run rosdocker run ${{ matrix.image }} bash -c 'command -v gz'

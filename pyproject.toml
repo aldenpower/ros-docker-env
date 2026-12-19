@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "A simple Python package to manage a Docker-based ROS 2 environment"
 readme = "README.md"
 authors = [
-    { name = "aldenpower", email = "eng.andersonfsl@gamil.com" }
+    { name = "aldenpower", email = "eng.andersonfsl@gmail.com" }
 ]
 requires-python = ">=3.12"
 dependencies = []
@@ -15,12 +15,6 @@ rosdocker = "ros_docker_env.cli:main"
 [build-system]
 requires = ["uv_build>=0.12.14,<0.13.0"]
 build-backend = "uv_build"
-
-[tool.setuptools.package-data]
-ros_docker_env = ["resources/docker/*",
-                  "resources/scripts/*",
-                  "resources/bash/*",
-                  "resources/tmux/*"]
 
 [dependency-groups]
 dev = [
