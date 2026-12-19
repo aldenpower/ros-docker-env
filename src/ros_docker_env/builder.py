@@ -74,7 +74,8 @@ def handle_build(args) -> None:
     if args.gazebo:
         gz_version = CONFIG_MAP[distro]["gz"]
         build_cmd += [
-          "--build-arg", f"GZ_DISTRO={gz_version}"]
+          "--build-arg", f"GZ_DISTRO={gz_version}",
+          "--build-arg", "DEV_BASE=gazebo"]
     build_cmd += [
         "--build-context", f"tmux={tmux_config}",
         "--build-context", f"bash={bash}",
@@ -85,7 +86,9 @@ def handle_build(args) -> None:
         "--tag", f"{image_name}:{image_tag}",
         *args.extra_args,
         "--file", str(resources_path.joinpath("docker/base.Dockerfile")),
-        "."
+        # The Dockerfile only copies from named build contexts, so use the
+        # small resources folder as the main context rather than the cwd.
+        docker,
     ]
 
     command = shlex.join(build_cmd)

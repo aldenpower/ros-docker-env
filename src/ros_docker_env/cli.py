@@ -16,21 +16,23 @@ def route_run_command(args):
         handle_run(args)
 
 
-def main():
-    """
-    cli main
-    """
+def build_parser() -> argparse.ArgumentParser:
+    """Create the rosdocker argument parser."""
     parser = argparse.ArgumentParser(prog="rosdocker")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    build_parser = subparsers.add_parser(
+    build_cmd_parser = subparsers.add_parser(
       "build", help="Generate ROS image build command")
 
-    build_parser.add_argument("rosdistro", choices=list(CONFIG_MAP.keys()))
-    build_parser.add_argument(
+    build_cmd_parser.add_argument(
+      "rosdistro", choices=list(CONFIG_MAP.keys()))
+    build_cmd_parser.add_argument(
       "--gazebo", action="store_true", help="Install gazebo to image")
-    build_parser.add_argument("extra_args", nargs=argparse.REMAINDER)
-    build_parser.set_defaults(func=handle_build)
+    build_cmd_parser.add_argument(
+      "--docker-arg", dest="extra_args", action="append",
+      default=[], help="Extra argument passed to docker build",
+    )
+    build_cmd_parser.set_defaults(func=handle_build)
 
     # Run Subcommand
     run_parser = subparsers.add_parser(
@@ -53,7 +55,14 @@ def main():
     )
     run_parser.set_defaults(func=route_run_command)
 
-    args = parser.parse_args()
+    return parser
+
+
+def main(argv=None):
+    """
+    cli main
+    """
+    args = build_parser().parse_args(argv)
     args.func(args)
 
 

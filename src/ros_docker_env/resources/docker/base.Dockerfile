@@ -1,4 +1,6 @@
 ARG BASE_IMAGE=ubuntu:jammy
+# Stage the dev image builds on: "ros", or "gazebo" to include Gazebo.
+ARG DEV_BASE=ros
 # Stage 1
 FROM ${BASE_IMAGE} AS base
 
@@ -87,7 +89,7 @@ RUN sudo curl -fsSL \
 
 # --- STAGE 4: DEV ---
 
-FROM gazebo AS dev
+FROM ${DEV_BASE} AS dev
 
 RUN sudo apt-get update \
     && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \

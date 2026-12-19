@@ -4,6 +4,7 @@ from unittest.mock import patch
 import pytest
 
 from ros_docker_env import CONFIG_MAP, handle_build, handle_run, handle_run_nvidia
+from ros_docker_env.cli import build_parser, main
 
 
 @pytest.mark.parametrize("gazebo", [False, True])
@@ -73,3 +74,59 @@ def test_run_distribution(distro, config, gazebo, nvidia, capsys):
         assert "NVIDIA_DRIVER_CAPABILITIES=all" in output
     else:
         assert "--device /dev/dri" in output
+
+
+# Parser-level tests: go through argparse like a real invocation.
+
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["build", "jazzy", "--gazebo"],
+        ["build", "--gazebo", "jazzy"],
+    ],
+)
+def test_parser_gazebo_flag_any_position(argv):
+    args = build_parser().parse_args(argv)
+    assert args.rosdistro == "jazzy"
+    assert args.gazebo is True
+    assert args.extra_args == []
+
+
+def test_cli_build_gazebo(capsys):
+    main(["build", "jazzy", "--gazebo", "--docker-arg=--no-cache"])
+    output = capsys.readouterr().out
+
+    assert "--build-arg GZ_DISTRO=gz-harmonic" in output
+    assert "--build-arg DEV_BASE=gazebo" in output
+    assert "--tag ubuntu/ros_jazzy_gazebo:noble" in output
+    assert "--no-cache" in output
+    # --gazebo is a rosdocker flag and must not leak to docker build
+    assert "\n  --gazebo" not in output
+
+
+def test_cli_build_without_gazebo_skips_gazebo_stage(capsys):
+    main(["build", "humble"])
+    output = capsys.readouterr().out
+
+    assert "GZ_DISTRO" not in output
+    assert "DEV_BASE" not in output
+
+
+def test_cli_build_context_is_not_cwd(capsys):
+    main(["build", "humble"])
+    output = capsys.readouterr().out.strip()
+
+    context = output.split()[-1]
+    assert context != "."
+    assert context.endswith("resources/docker")
+
+
+def test_cli_run_passes_command_and_docker_args(capsys):
+    with patch("ros_docker_env.runner.subprocess.run") as run:
+        main(["run", "--docker-arg=--rm", "img:tag", "ros2", "topic", "list"])
+
+    cmd = run.call_args.args[0]
+    assert cmd[-4:] == ["img:tag", "ros2", "topic", "list"]
+    assert "--rm" in cmd[: cmd.index("img:tag")]
