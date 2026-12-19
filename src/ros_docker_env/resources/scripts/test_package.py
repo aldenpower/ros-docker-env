@@ -29,7 +29,7 @@ def main():
     ros_distro = os.environ.get("ROS_DISTRO")
 
     if not package:
-        print("PACKAGE environment variable is not set")
+        print("Package name must not be empty")
         sys.exit(1)
 
     os.chdir("/home/ros2user/ros2_ws")
@@ -37,8 +37,7 @@ def main():
     print("==> Finding build dependencies")
 
     result = run(
-        f"colcon list --packages-up-to {package}",
-        shell=True,
+        ["colcon", "list", "--packages-up-to", package],
         capture_output=True,
     )
 
@@ -80,6 +79,9 @@ def main():
         [
             "colcon",
             "build",
+            # Must match build_workspace.py: colcon refuses to mix
+            # merged and isolated install layouts in one workspace.
+            "--merge-install",
             "--packages-up-to",
             package,
             "--event-handlers",
@@ -93,6 +95,7 @@ def main():
         [
             "colcon",
             "test",
+            "--merge-install",
             "--packages-select",
             package,
             "--event-handlers",

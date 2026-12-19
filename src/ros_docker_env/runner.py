@@ -1,6 +1,7 @@
 """Docker container runner."""
 
 import os
+import shlex
 import subprocess
 import sys
 
@@ -9,10 +10,12 @@ from .utils import eprint
 
 def get_base_run_args():
     """Return common arguments for Docker runs."""
-    return [
-        "docker",
-        "run",
-        "-it",
+    args = ["docker", "run", "--interactive"]
+    # Only ask for a TTY when there is one; otherwise docker fails with
+    # "the input device is not a TTY" (CI, scripts, piped input).
+    if sys.stdin.isatty() and sys.stdout.isatty():
+        args.append("--tty")
+    return args + [
         "--net=host",
         "--ipc=host",
         "--env",
@@ -60,7 +63,7 @@ def run_container(args, nvidia=False):
     run_cmd = build_run_command(args, nvidia=nvidia)
 
     mode = "NVIDIA" if nvidia else "Standard"
-    print(f"Running ({mode}): {' '.join(run_cmd)}")
+    print(f"Running ({mode}): {shlex.join(run_cmd)}")
 
     try:
         subprocess.run(run_cmd, check=True)

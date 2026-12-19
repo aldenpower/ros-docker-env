@@ -130,3 +130,17 @@ def test_cli_run_passes_command_and_docker_args(capsys):
     cmd = run.call_args.args[0]
     assert cmd[-4:] == ["img:tag", "ros2", "topic", "list"]
     assert "--rm" in cmd[: cmd.index("img:tag")]
+
+
+@pytest.mark.parametrize("tty", [False, True])
+def test_run_requests_tty_only_when_available(tty):
+    with (
+        patch("ros_docker_env.runner.sys.stdin.isatty", return_value=tty),
+        patch("ros_docker_env.runner.sys.stdout.isatty", return_value=tty),
+        patch("ros_docker_env.runner.subprocess.run") as run,
+    ):
+        main(["run", "img:tag"])
+
+    cmd = run.call_args.args[0]
+    assert "--interactive" in cmd
+    assert ("--tty" in cmd) is tty
